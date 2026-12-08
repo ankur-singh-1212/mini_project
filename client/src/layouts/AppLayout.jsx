@@ -7,7 +7,8 @@ import {
   Bell,
   Users,
   Building2,
-  Gauge,
+  Inbox,
+  AlarmClock,
   ScrollText,
   BarChart3,
   Settings,
@@ -61,8 +62,8 @@ const groupsByRole = {
       items: [
         { to: "/admin", label: "Overview", icon: LayoutDashboard },
         { to: "/admin/complaints", label: "All Complaints", icon: ListTodo },
-        { to: "/admin/complaints/unassigned", label: "Unassigned", icon: Gauge },
-        { to: "/admin/escalations", label: "SLA & Escalations", icon: Gauge },
+        { to: "/admin/complaints/unassigned", label: "Unassigned", icon: Inbox },
+        { to: "/admin/escalations", label: "SLA & Escalations", icon: AlarmClock },
       ],
     },
     {
@@ -164,10 +165,17 @@ export default function AppLayout() {
     return location.pathname.startsWith(item.to);
   };
 
+  // Desktop sidebar is dark navy, mobile drawer is white — the mobile drawer
+  // must not reuse the desktop light-on-dark text colors (they were ~1.5:1
+  // contrast on white). Branch colors by `mobile`; desktop classes unchanged.
   const renderNav = (mobile) =>
     groups.map((g) => (
       <div key={g.label}>
-        <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-navy-200">
+        <div
+          className={`px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider ${
+            mobile ? "text-slate-500" : "text-navy-200"
+          }`}
+        >
           {g.label}
         </div>
         <div className="space-y-1">
@@ -176,13 +184,26 @@ export default function AppLayout() {
               key={item.to}
               to={item.to}
               className={({ isActive: active }) =>
-                `sidebar-link ${active ? "active" : ""} ${collapsed ? "justify-center px-2" : ""}`
+                mobile
+                  ? `sidebar-link ${
+                      active
+                        ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-700"
+                        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    }`
+                  : `sidebar-link ${active ? "active" : ""} ${collapsed ? "justify-center px-2" : ""}`
               }
-              title={collapsed ? item.label : undefined}
+              title={!mobile && collapsed ? item.label : undefined}
               aria-current={isActive(item) ? "page" : undefined}
             >
-              <item.icon size={18} />
-              {!collapsed && item.label}
+              {({ isActive: active }) => (
+                <>
+                  <item.icon
+                    size={18}
+                    className={mobile ? (active ? "text-indigo-600" : "text-slate-500") : undefined}
+                  />
+                  {(mobile || !collapsed) && item.label}
+                </>
+              )}
             </NavLink>
           ))}
         </div>
@@ -243,7 +264,7 @@ export default function AppLayout() {
   const mobileDrawer = mobileOpen && (
     <div className="md:hidden fixed inset-0 z-40">
       <div className="absolute inset-0 bg-navy-900/40" onClick={() => setMobileOpen(false)} />
-      <div className="absolute left-0 top-0 bottom-0 w-72 bg-surface border-r border-edge flex flex-col">
+      <div className="absolute left-0 top-0 bottom-0 w-72 bg-surface border-r border-edge flex flex-col z-10 shadow-xl">
         <div className="h-16 px-4 flex items-center justify-between border-b border-edge">
           <span className="font-semibold text-ink-900">NexaResolve</span>
           <button onClick={() => setMobileOpen(false)} className="text-ink-500" aria-label="Close navigation">
