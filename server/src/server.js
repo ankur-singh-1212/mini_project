@@ -17,8 +17,9 @@ import departmentRoutes from "./routes/departmentRoutes.js";
 
 const PORT = process.env.PORT || 5001;
 const server = http.createServer(app);
+const socketOrigins = process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()).filter(Boolean);
 const io = new Server(server, {
-  cors: { origin: process.env.CORS_ORIGIN?.split(",") || ["http://localhost:5173"], credentials: true },
+  cors: { origin: socketOrigins?.length ? socketOrigins : ["http://localhost:5173", "https://ankur-singh-1212.github.io"], credentials: true },
 });
 app.set("io", io);
 initSockets(io);

@@ -24,6 +24,7 @@ import SLAConfig from "./pages/SLAConfig";
 import AdminAudit from "./pages/AuditLog";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
+import InstallPrompt from "./components/InstallPrompt";
 
 export default function App() {
   return (
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
+          <InstallPrompt />
         </ToastProvider>
       </SocketProvider>
     </AuthProvider>

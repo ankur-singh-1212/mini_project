@@ -17,8 +17,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+// Deployed frontend (GitHub Pages) + local dev. Set CORS_ORIGIN on the host
+// (comma-separated, no trailing slash) to override these defaults.
+const corsOrigins = process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()).filter(Boolean);
 app.use(cors({
-  origin: process.env.CORS_ORIGIN?.split(",") || ["http://localhost:5173"],
+  origin: corsOrigins?.length ? corsOrigins : ["http://localhost:5173", "https://ankur-singh-1212.github.io"],
   credentials: true,
 }));
 app.use(morgan("dev"));
