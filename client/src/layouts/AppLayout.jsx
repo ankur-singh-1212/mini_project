@@ -154,6 +154,7 @@ export default function AppLayout() {
   }, [location.pathname]);
 
   const doLogout = () => {
+    if (!window.confirm("Are you sure you want to logout?")) return;
     logout();
     navigate("/login", { replace: true });
   };

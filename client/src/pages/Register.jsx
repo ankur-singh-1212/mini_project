@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, GraduationCap, Loader2 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth, homePathFor } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useSubmit } from "../hooks/useSubmit";
 import { AuthScreen } from "./Login";
@@ -27,8 +27,8 @@ export default function Register() {
       return;
     }
     try {
-      await register(name.trim(), email.trim(), password);
-      navigate("/dashboard");
+      const user = await register(name.trim(), email.trim(), password);
+      navigate(homePathFor(user), { replace: true });
     } catch (err) {
       const data = err.response?.data;
       const detail = formatRegisterError(data);

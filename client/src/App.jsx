@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AppLayout from "./layouts/AppLayout";
 import Protected from "./components/Protected";
+import PublicOnlyRoute from "./components/PublicOnlyRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
 import UserDashboard from "./pages/UserDashboard";
 import CreateComplaint from "./pages/CreateComplaint";
@@ -33,9 +34,9 @@ export default function App() {
         <ToastProvider>
           <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
+              <Route path="/" element={<PublicOnlyRoute><Landing /></PublicOnlyRoute>} />
+              <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+              <Route path="/register" element={<PublicOnlyRoute><Register /></PublicOnlyRoute>} />
               <Route element={<Protected><AppLayout /></Protected>}>
                 {/* Students & faculty */}
                 <Route path="/dashboard" element={<UserDashboard />} />

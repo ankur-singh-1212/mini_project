@@ -28,6 +28,8 @@ export const login = async (req, res) => {
   if (!ok) return res.status(401).json({ success: false, message: "Invalid credentials" });
   if (!user.isActive) return res.status(403).json({ success: false, message: "Account disabled" });
   const token = signToken(user);
+  const { iat, exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+  console.log(`[auth] login token issued: exp-iat=${exp - iat}s (JWT_EXPIRES_IN=${process.env.JWT_EXPIRES_IN ?? "<unset>"})`);
   res.json({ success: true, token, user: sanitize(user) });
 };
 
