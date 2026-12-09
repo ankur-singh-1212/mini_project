@@ -1,35 +1,76 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import api from "../services/api";
+import api, { USER_CACHE_KEY } from "../services/api";
 
 const AuthContext = createContext(null);
 
+function readCachedUser() {
+  try {
+    if (!localStorage.getItem("token")) return null;
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function cacheUser(user) {
+  if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Restore cached profile synchronously so reopening the app (or an offline
+  // PWA launch) doesn't bounce to /login while /auth/me revalidates.
+  const [user, setUser] = useState(readCachedUser);
+  const [loading, setLoading] = useState(() => !readCachedUser());
+
+  const clearSession = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem(USER_CACHE_KEY);
+    setUser(null);
+  };
 
   const loadMe = async () => {
     const token = localStorage.getItem("token");
     if (!token) {
+      localStorage.removeItem(USER_CACHE_KEY);
       setUser(null);
       return null;
     }
-    try {
-      const r = await api.get("/auth/me");
-      setUser(r.data.user);
-      return r.data.user;
-    } catch {
-      // Invalid or expired token: drop the session.
-      localStorage.removeItem("token");
-      setUser(null);
-      return null;
+    // Retry transient failures (network error, timeout, 5xx, server waking
+    // up): keep the token and the cached user. Only a definitive 401 from
+    // /auth/me (expired/invalid token, disabled/deleted account) drops the
+    // session. /auth/me never returns 403 — 403 means "authenticated but
+    // forbidden for that resource", so it must not clear the session either.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const r = await api.get("/auth/me");
+        cacheUser(r.data.user);
+        setUser(r.data.user);
+        return r.data.user;
+      } catch (err) {
+        if (err?.response?.status === 401) {
+          clearSession();
+          return null;
+        }
+        if (attempt < 2) {
+          await delay(attempt === 0 ? 1000 : 2500);
+          continue;
+        }
+        // Still unreachable: keep token + cached profile for the next load.
+        const cached = readCachedUser();
+        if (cached) setUser(cached);
+        return cached;
+      }
     }
+    return null;
   };
 
   useEffect(() => {
     let cancelled = false;
-    loadMe().then((u) => {
-      if (!cancelled && u) setUser(u);
-      setLoading(false);
+    loadMe().then(() => {
+      if (!cancelled) setLoading(false);
     });
     return () => {
       cancelled = true;
@@ -40,6 +81,7 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const r = await api.post("/auth/login", { email, password });
     localStorage.setItem("token", r.data.token);
+    cacheUser(r.data.user);
     setUser(r.data.user);
     return r.data.user;
   };
@@ -47,13 +89,13 @@ export function AuthProvider({ children }) {
   const register = async (name, email, password) => {
     const r = await api.post("/auth/register", { name, email, password });
     localStorage.setItem("token", r.data.token);
+    cacheUser(r.data.user);
     setUser(r.data.user);
     return r.data.user;
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
-    setUser(null);
+    clearSession();
   };
 
   const refresh = async () => {
@@ -64,8 +106,11 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({ user, loading, login, register, logout, refresh }),
+    // `loading` must be a dependency: without it the memoized value keeps
+    // `loading: true` forever when only loading flips (e.g. no-token visit
+    // to a protected route never re-renders the context consumer).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user]
+    [user, loading]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

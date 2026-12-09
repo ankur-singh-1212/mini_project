@@ -16,6 +16,10 @@ import { errorHandler } from "./middleware/errorHandler.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
+// Behind Render's reverse proxy: trust the first proxy hop so req.ip /
+// X-Forwarded-For are honoured (silences express-rate-limit ERR_ERL_UNEXPECTED_X_FORWARDED_FOR).
+app.set("trust proxy", 1);
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 // Deployed frontend (GitHub Pages) + local dev. Set CORS_ORIGIN on the host
 // (comma-separated, no trailing slash) to override these defaults.
